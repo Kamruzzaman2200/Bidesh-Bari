@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -29,6 +29,7 @@ import {
 import StoryPreviewModal from "../components/StoryPreviewModal";
 import JobCircularsCarousel from "../components/JobCircularsCarousel";
 import { HeroParallaxBanner, AnimatedHeadlineWords } from "../components/ui/HeroParallax";
+import { FloatingDock } from "../components/ui/FloatingDock";
 import { useConsultancy } from "../hooks/useConsultancy";
 
 const HERO_BG =
@@ -57,6 +58,29 @@ const Home = () => {
   const dualCopy = siteSections?.dualService || {};
   const quickLeadCopy = siteSections?.quickLead || {};
   const carouselRef = useRef(null);
+  const [activeDockSlug, setActiveDockSlug] = useState(null);
+
+  const destinationDockItems = useMemo(
+    () =>
+      destinations.map((dest) => ({
+        slug: dest.slug,
+        title: `${dest.flag} ${dest.name}`,
+        shortLabel: dest.shortName || dest.name,
+        badge: dest.opportunities,
+        href:
+          dest.slug === "uae"
+            ? "/work-abroad/visas/middle-east"
+            : `/study-abroad/destinations/${dest.slug}`,
+        icon: (
+          <img
+            src={dest.heroImage}
+            alt={dest.name}
+            className="w-full h-full object-cover"
+          />
+        ),
+      })),
+    [destinations]
+  );
 
   // Quick Search Widget state
   const [searchTab, setSearchTab] = useState("study"); // 'study' | 'work'
@@ -593,6 +617,11 @@ const Home = () => {
             </div>
           </div>
 
+          {/* Aceternity Floating Dock Interactive Country Switcher */}
+          <div className="mb-8 flex justify-center">
+            <FloatingDock items={destinationDockItems} onHoverItem={setActiveDockSlug} />
+          </div>
+
           <div
             ref={carouselRef}
             className="flex gap-6 overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth"
@@ -608,12 +637,17 @@ const Home = () => {
                   : dest.opportunities === "Study"
                   ? "bg-[#0D7A6F] text-white"
                   : "bg-[#1E40AF] text-white";
+              const isHighlighted = activeDockSlug === dest.slug;
 
               return (
                 <Link
                   key={dest.slug}
                   to={targetUrl}
-                  className="group min-w-[290px] sm:min-w-[320px] max-w-[320px] snap-start bg-white rounded-3xl border border-slate-200/80 shadow-card bbc-card-hover overflow-hidden flex flex-col"
+                  className={`group min-w-[290px] sm:min-w-[320px] max-w-[320px] snap-start bg-white rounded-3xl border shadow-card transition-all duration-300 overflow-hidden flex flex-col ${
+                    isHighlighted
+                      ? "border-[#C9922A] ring-2 ring-[#C9922A]/50 shadow-xl -translate-y-1.5"
+                      : "border-slate-200/80 bbc-card-hover"
+                  }`}
                 >
                   <div className="relative h-48 overflow-hidden bg-slate-200">
                     <img
