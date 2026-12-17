@@ -1,0 +1,12 @@
+.git
+.vercel
+.env
+.env.*
+.env*.local
+*.local
+*.pem
+*.key
+*serviceAccount*
+*service-account*
+node_modules
+dist
