@@ -16,24 +16,24 @@ export const UserDropdown = () => {
   };
 
   return (
-    <div className="dropdown dropdown-end">
+    <div className="dropdown dropdown-end shrink-0">
       <div
         tabIndex={0}
         role="button"
-        className="btn btn-ghost btn-circle avatar border-2 border-[#071F59]/15 hover:border-[#C9922A] transition-all duration-200"
+        aria-label="Open account menu"
+        className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 border-[#071F59]/20 hover:border-[#C9922A] transition-all duration-200 shadow-sm cursor-pointer bg-slate-100"
       >
-        <div className="w-10 rounded-full shadow-sm">
-          <img
-            alt="User avatar"
-            src={
-              user?.photoURL ||
-              `https://ui-avatars.com/api/?name=${
-                user?.email ? user.email.charAt(0).toUpperCase() : "B"
-              }&background=071F59&color=ffffff&size=128`
-            }
-            referrerPolicy="no-referrer"
-          />
-        </div>
+        <img
+          alt="User avatar"
+          className="w-full h-full object-cover"
+          src={
+            user?.photoURL ||
+            `https://ui-avatars.com/api/?name=${
+              user?.email ? user.email.charAt(0).toUpperCase() : "B"
+            }&background=071F59&color=ffffff&size=128`
+          }
+          referrerPolicy="no-referrer"
+        />
       </div>
 
       <ul
