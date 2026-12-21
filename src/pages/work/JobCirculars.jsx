@@ -3,15 +3,11 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
-  Building2,
-  Calendar,
-  Eye,
   FileCheck2,
   Filter,
   Flame,
   Phone,
   Search,
-  Users,
   ZoomIn,
   X,
 } from "lucide-react";
@@ -19,6 +15,7 @@ import { useConsultancy } from "../../hooks/useConsultancy";
 import { OFFICIAL_DELEGATE_NOTICE_IMAGE } from "../../data/jobCircularsData";
 import { AGENCY_CONTACT } from "../../utils/analytics";
 import PageMeta from "../../components/PageMeta";
+import JobCircularCard from "../../components/JobCircularCard";
 import JobCircularModal from "../../components/JobCircularModal";
 
 export default function JobCirculars() {
@@ -226,7 +223,7 @@ export default function JobCirculars() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((circular, idx) => (
-              <motion.article
+              <motion.div
                 key={circular.id}
                 initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -236,90 +233,13 @@ export default function JobCirculars() {
                   delay: shouldReduceMotion ? 0 : Math.min(idx * 0.04, 0.25),
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                whileHover={shouldReduceMotion ? undefined : { y: -6 }}
-                className="group bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:border-blue-300 transition-shadow duration-300 overflow-hidden flex flex-col"
               >
-                <div
-                  onClick={() => setSelectedCircular(circular)}
-                  className="relative h-64 bg-gradient-to-br from-[#071F59] via-[#0D2E82] to-[#1E40AF] p-3 flex items-center justify-center overflow-hidden cursor-pointer"
-                >
-                  {circular.circularImage ? (
-                    <img
-                      src={circular.circularImage}
-                      alt={circular.title}
-                      className="w-full h-full object-contain rounded-xl transition-transform duration-500 group-hover:scale-[1.04]"
-                    />
-                  ) : null}
-
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-                    <span className="px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-[11px] font-bold">
-                      {circular.flag} {circular.country}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-full bg-[#C9922A] text-[#071F59] text-[11px] font-extrabold">
-                      {circular.vacancies} Vacancies
-                    </span>
-                  </div>
-
-                  <div className="absolute inset-0 bg-[#071F59]/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <span className="px-4 py-2 rounded-full bg-white text-[#071F59] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg">
-                      <Eye size={14} /> Open Full Circular
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                  <div>
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-[#1E40AF]">
-                      <span className="inline-flex items-center gap-1 truncate">
-                        <Building2 size={13} /> {circular.company}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded shrink-0 ${
-                          circular.status === "Active"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-slate-100 text-slate-500"
-                        }`}
-                      >
-                        {circular.status}
-                      </span>
-                    </div>
-
-                    <h2 className="text-lg font-extrabold text-[#071F59] mt-2 leading-snug">
-                      {circular.title}
-                    </h2>
-                    {circular.titleBn ? (
-                      <p className="text-xs font-semibold text-slate-500 mt-0.5">{circular.titleBn}</p>
-                    ) : null}
-
-                    <div className="mt-3 p-3 rounded-2xl bg-[#F4F7FC] border border-slate-200/80 space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase text-slate-500">Pay Package</span>
-                        <span className="text-base font-extrabold text-emerald-700">{circular.salary}</span>
-                      </div>
-                      <p className="text-xs text-slate-600 line-clamp-2">{circular.payDetails}</p>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate-600 font-medium">
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar size={13} className="text-[#C9922A]" />
-                        {circular.interviewDate}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Users size={13} className="text-[#1E40AF]" />
-                        {circular.jobType} • {circular.dutyHours}
-                      </span>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCircular(circular)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#071F59] hover:bg-[#1E40AF] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    Inspect Circular & Apply Now <ArrowRight size={14} />
-                  </button>
-                </div>
-              </motion.article>
+                <JobCircularCard
+                  circular={circular}
+                  onSelect={setSelectedCircular}
+                  showStatusBadge={true}
+                />
+              </motion.div>
             ))}
           </div>
         )}
