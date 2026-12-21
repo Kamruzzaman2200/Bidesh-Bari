@@ -49,7 +49,7 @@ const JobBoard = () => {
 
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {
-      if (job.status === "Expired") return false;
+      if (job.status !== "Active") return false;
       if (country !== "All" && job.country !== country) return false;
       if (sector !== "All" && job.sector !== sector) return false;
       if (skillLevel !== "All" && job.skillLevel !== skillLevel) return false;

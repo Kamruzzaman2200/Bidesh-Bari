@@ -93,8 +93,8 @@ function CircularModalContent({ circular, onClose }) {
         ...(form.attachment ? { attachment: form.attachment } : {}),
       },
     });
-    setSubmittedCode(created.id);
-    toast.success(`Application registered for ${circular.title}! Tracking ID: ${created.id}`);
+    setSubmittedCode(created.referenceId);
+    toast.success(`Application registered for ${circular.title}! Tracking ID: ${created.referenceId}`);
   };
 
   return (

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { AGENCY_CONTACT } from "../utils/analytics";
 
-const BASE_URL = "https://bideshbariconsultancy.com";
+const BASE_URL = "https://bidesh-bari-consultancy.vercel.app";
 
 /**
  * Dynamic SEO metadata + Canonical link + Schema.org JSON-LD injector.

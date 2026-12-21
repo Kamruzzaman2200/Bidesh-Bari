@@ -1,5 +1,5 @@
 {
-  "name": "gadgetshop-client",
+  "name": "bidesh-bari-consultancy",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -13,14 +13,12 @@
     "framer-motion": "^15.0.2",
     "localforage": "^1.10.0",
     "lucide-react": "^1.92.0",
-    "match-sorter": "^8.3.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-hook-form": "^7.84.0",
     "react-hot-toast": "^2.6.1",
     "react-router-dom": "^7.15.1",
     "recharts": "^3.10.1",
-    "sort-by": "^1.2.0",
     "sweetalert2": "^11.26.25"
   },
   "devDependencies": {

@@ -331,19 +331,9 @@ const AdminContent = () => {
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
                 />
               </div>
-              <label className="flex items-center gap-2 text-xs font-bold text-[#071F59] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={sectionDrafts.jobCirculars.autoPlay !== false}
-                  onChange={(e) =>
-                    setSectionDrafts((p) => ({
-                      ...p,
-                      jobCirculars: { ...p.jobCirculars, autoPlay: e.target.checked },
-                    }))
-                  }
-                />
-                Enable Auto-Slide on Homepage Carousel
-              </label>
+              <p className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 inline-block">
+                Permanent 3.8s Auto-Slide Active on Homepage Carousel
+              </p>
               <button
                 type="submit"
                 className="px-4 py-2.5 rounded-xl bg-[#1E40AF] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"

@@ -8,11 +8,18 @@ import CookieConsent from "../components/CookieConsent";
 import { RouteProgressBar } from "../components/MotionPrimitives";
 
 const Mainlayout = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    if (hash) {
+      const targetEl = document.getElementById(hash.slice(1));
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+    }
     window.scrollTo({ top: 0, behavior: "auto" });
-  }, [pathname]);
+  }, [pathname, hash]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F9FC] text-[#0F172A]">

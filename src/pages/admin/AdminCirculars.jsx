@@ -241,14 +241,9 @@ export default function AdminCirculars() {
               <span className="font-mono">/work-abroad/circulars</span>.
             </p>
           </div>
-          <label className="inline-flex items-center gap-2 text-xs font-bold text-[#071F59] bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={sectionDraft.autoPlay}
-              onChange={(e) => setSectionDraft((p) => ({ ...p, autoPlay: e.target.checked }))}
-            />
-            Auto-Slide Homepage Carousel
-          </label>
+          <span className="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+            Permanent 3.8s Auto-Slide Active
+          </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
