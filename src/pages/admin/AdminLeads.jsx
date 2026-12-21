@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   GraduationCap,
   Briefcase,
@@ -9,12 +9,234 @@ import {
   X,
   FileText,
   Calendar,
+  Eye,
+  ExternalLink,
+  UploadCloud,
+  AlertCircle,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useConsultancy } from "../../hooks/useConsultancy";
 import { LEAD_STAGES, TRACKING_MILESTONES } from "../../data/consultancyData";
 import { exportLeadsSpreadsheet } from "../../utils/downloads";
+import { validateUploadFile } from "../../utils/analytics";
+import {
+  createAttachmentBlobUrl,
+  downloadAttachmentRecord,
+  getAttachmentFile,
+  saveAttachmentFile,
+} from "../../utils/cvStorage";
 import RoleRestrictedNotice from "../../components/RoleRestrictedNotice";
+
+function AttachmentCard({ leadId, attachment, onReplaceAttachment, onPreview }) {
+  const [storedRecord, setStoredRecord] = useState(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    getAttachmentFile(attachment?.storageKey).then((rec) => {
+      if (!cancelled) setStoredRecord(rec || null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [leadId, attachment?.storageKey]);
+
+  const handleManualUpload = async (file) => {
+    const res = validateUploadFile(file);
+    if (!res.valid) {
+      toast.error(res.error);
+      return;
+    }
+    try {
+      const saved = await saveAttachmentFile(res.metadata.storageKey, file);
+      const nextMeta = { ...res.metadata, storedInVault: true };
+      onReplaceAttachment(nextMeta);
+      setStoredRecord(saved);
+      toast.success(`Saved ${res.metadata.originalName} — ready to preview & download.`);
+    } catch {
+      toast.error("Could not store CV file.");
+    }
+  };
+
+  const handleOpenNewTab = () => {
+    const url = createAttachmentBlobUrl(storedRecord);
+    if (!url) {
+      toast.error("Unable to open CV in a new tab.");
+      return;
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const isLoading = storedRecord === undefined;
+  const hasFile = Boolean(storedRecord?.dataUrl);
+
+  return (
+    <div className="col-span-2 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 font-bold text-emerald-900 min-w-0">
+          <FileText className="w-4 h-4 shrink-0 text-emerald-700" />
+          <span className="truncate">
+            Attachment: {attachment.originalName} ({attachment.sizeKB} KB)
+          </span>
+        </div>
+        {attachment.mimeType ? (
+          <span className="px-2 py-0.5 rounded bg-white text-[10px] font-bold uppercase text-emerald-700 border border-emerald-200">
+            {attachment.originalName?.split(".").pop() || "FILE"}
+          </span>
+        ) : null}
+      </div>
+
+      {isLoading ? (
+        <p className="text-[11px] text-emerald-700 font-medium">Checking browser CV vault...</p>
+      ) : hasFile ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onPreview(storedRecord)}
+            className="px-3 py-1.5 rounded-lg bg-[#071F59] hover:bg-[#1E40AF] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Eye className="w-3.5 h-3.5" /> View CV
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenNewTab}
+            className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-emerald-300 text-[#071F59] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <ExternalLink className="w-3.5 h-3.5" /> Open Tab
+          </button>
+          <button
+            type="button"
+            onClick={() => downloadAttachmentRecord(storedRecord, attachment.originalName)}
+            className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" /> Download
+          </button>
+          <label className="ml-auto px-2.5 py-1.5 rounded-lg bg-white/80 border border-emerald-200 text-[11px] font-bold text-slate-600 hover:text-[#071F59] inline-flex items-center gap-1 cursor-pointer">
+            <UploadCloud className="w-3.5 h-3.5" /> Replace
+            <input
+              type="file"
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files?.[0]) handleManualUpload(e.target.files[0]);
+              }}
+            />
+          </label>
+        </div>
+      ) : (
+        <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-2">
+          <p className="flex items-start gap-1.5 font-medium">
+            <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+            <span>
+              File content was not stored in browser storage for this older entry (submitted before CV
+              vault persistence, or uploaded from another device/browser).
+            </span>
+          </p>
+          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#071F59] text-white text-[11px] font-bold cursor-pointer">
+            <UploadCloud className="w-3.5 h-3.5" /> Attach Candidate CV Now
+            <input
+              type="file"
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files?.[0]) handleManualUpload(e.target.files[0]);
+              }}
+            />
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CvPreviewModal({ record, onClose }) {
+  const blobUrl = useMemo(() => (record ? createAttachmentBlobUrl(record) : null), [record]);
+
+  useEffect(() => {
+    return () => {
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    };
+  }, [blobUrl]);
+
+  if (!record) return null;
+
+  const lowerName = (record.originalName || "").toLowerCase();
+  const isPdf = record.mimeType?.includes("pdf") || lowerName.endsWith(".pdf");
+  const isImage =
+    record.mimeType?.startsWith("image/") ||
+    lowerName.endsWith(".jpg") ||
+    lowerName.endsWith(".jpeg") ||
+    lowerName.endsWith(".png");
+
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-4xl bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[92vh]"
+      >
+        <div className="px-5 py-3.5 bg-[#071F59] text-white flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-sm font-extrabold truncate">{record.originalName}</h3>
+            <p className="text-[11px] text-blue-200">{record.sizeKB} KB</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => downloadAttachmentRecord(record, record.originalName)}
+              className="px-3 py-1.5 rounded-lg bg-[#C9922A] hover:bg-[#b58122] text-[#071F59] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" /> Download
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close CV preview"
+              className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="p-4 bg-slate-100 flex-1 overflow-auto flex items-center justify-center">
+          {isPdf && blobUrl ? (
+            <iframe
+              src={blobUrl}
+              title={record.originalName}
+              className="w-full h-[72vh] rounded-xl border border-slate-200 bg-white"
+            />
+          ) : isImage && blobUrl ? (
+            <img
+              src={blobUrl}
+              alt={record.originalName}
+              className="max-w-full max-h-[72vh] rounded-xl shadow object-contain"
+            />
+          ) : (
+            <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center max-w-md space-y-3">
+              <FileText className="w-12 h-12 text-[#071F59] mx-auto" />
+              <h4 className="font-extrabold text-[#071F59]">
+                Inline Preview Unavailable for Word Documents
+              </h4>
+              <p className="text-xs text-slate-600">
+                Browsers do not render <span className="font-mono">.doc/.docx</span> files natively
+                inside the page. Click Download below to open it directly.
+              </p>
+              <button
+                type="button"
+                onClick={() => downloadAttachmentRecord(record, record.originalName)}
+                className="px-5 py-2.5 rounded-xl bg-[#071F59] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-4 h-4" /> Download {record.originalName}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const AdminLeads = () => {
   const {
@@ -25,6 +247,7 @@ const AdminLeads = () => {
     updateLeadMilestone,
     addLeadNote,
     updateLeadFollowUp,
+    updateLeadAttachment,
   } = useConsultancy();
 
   const isStudyLocked = activeAdminRole === "Study Counselor";
@@ -37,6 +260,7 @@ const AdminLeads = () => {
   const [stageFilter, setStageFilter] = useState("All");
   const [selectedLeadId, setSelectedLeadId] = useState(null);
   const [noteInput, setNoteInput] = useState("");
+  const [previewDoc, setPreviewDoc] = useState(null);
 
   const activeList = inboxTab === "study" ? studyLeads : workLeads;
   const selectedLead = activeList.find((l) => l.id === selectedLeadId) || null;
@@ -408,15 +632,13 @@ const AdminLeads = () => {
                 {Object.entries(selectedLead.details || {}).map(([k, v]) => {
                   if (k === "attachment" && v) {
                     return (
-                      <div
+                      <AttachmentCard
                         key={k}
-                        className="col-span-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2 font-bold text-emerald-800"
-                      >
-                        <FileText className="w-4 h-4" />
-                        <span>
-                          Attachment: {v.originalName} ({v.sizeKB} KB)
-                        </span>
-                      </div>
+                        leadId={selectedLead.id}
+                        attachment={v}
+                        onReplaceAttachment={(nextMeta) => updateLeadAttachment(selectedLead.id, nextMeta)}
+                        onPreview={(record) => setPreviewDoc(record)}
+                      />
                     );
                   }
                   if (!v || typeof v === "object") return null;
@@ -427,6 +649,38 @@ const AdminLeads = () => {
                     </div>
                   );
                 })}
+                {!selectedLead.details?.attachment && (
+                  <div className="col-span-2 p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 flex items-center justify-between gap-3">
+                    <span className="text-xs text-slate-500">No CV / Document attached yet.</span>
+                    <label className="px-3 py-1.5 rounded-lg bg-[#071F59] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                      <UploadCloud className="w-3.5 h-3.5" /> Upload CV
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const res = validateUploadFile(file);
+                          if (!res.valid) {
+                            toast.error(res.error);
+                            return;
+                          }
+                          try {
+                            await saveAttachmentFile(res.metadata.storageKey, file);
+                            updateLeadAttachment(selectedLead.id, {
+                              ...res.metadata,
+                              storedInVault: true,
+                            });
+                            toast.success(`Attached ${res.metadata.originalName}`);
+                          } catch {
+                            toast.error("Failed to attach CV.");
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -466,6 +720,8 @@ const AdminLeads = () => {
           </div>
         </div>
       )}
+
+      <CvPreviewModal record={previewDoc} onClose={() => setPreviewDoc(null)} />
     </div>
   );
 };

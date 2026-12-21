@@ -13,6 +13,7 @@ import toast from "react-hot-toast";
 import PageMeta from "../../components/PageMeta";
 import { useConsultancy } from "../../hooks/useConsultancy";
 import { validateUploadFile } from "../../utils/analytics";
+import { saveAttachmentFile } from "../../utils/cvStorage";
 
 const DEST_OPTIONS = [
   "United Kingdom",
@@ -73,14 +74,22 @@ const StudentAssessment = () => {
     });
   };
 
-  const handleFile = (file) => {
+  const handleFile = async (file) => {
     const res = validateUploadFile(file);
     if (!res.valid) {
       toast.error(res.error);
       return;
     }
-    setForm((prev) => ({ ...prev, attachment: res.metadata }));
-    toast.success(`Attached ${res.metadata.originalName}`);
+    try {
+      await saveAttachmentFile(res.metadata.storageKey, file);
+      setForm((prev) => ({
+        ...prev,
+        attachment: { ...res.metadata, storedInVault: true },
+      }));
+      toast.success(`Attached & stored: ${res.metadata.originalName}`);
+    } catch {
+      toast.error("Failed to save document in browser storage.");
+    }
   };
 
   const validateCurrentStep = () => {

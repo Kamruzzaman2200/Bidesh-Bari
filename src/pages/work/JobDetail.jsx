@@ -16,6 +16,7 @@ import toast from "react-hot-toast";
 import PageMeta from "../../components/PageMeta";
 import { useConsultancy } from "../../hooks/useConsultancy";
 import { trackEvent, validateUploadFile } from "../../utils/analytics";
+import { saveAttachmentFile } from "../../utils/cvStorage";
 
 const JobDetail = () => {
   const { id } = useParams();
@@ -68,14 +69,22 @@ const JobDetail = () => {
     },
   };
 
-  const handleFileChange = (file) => {
+  const handleFileChange = async (file) => {
     const res = validateUploadFile(file);
     if (!res.valid) {
       toast.error(res.error);
       return;
     }
-    setForm((prev) => ({ ...prev, attachment: res.metadata }));
-    toast.success(`CV attached: ${res.metadata.originalName}`);
+    try {
+      await saveAttachmentFile(res.metadata.storageKey, file);
+      setForm((prev) => ({
+        ...prev,
+        attachment: { ...res.metadata, storedInVault: true },
+      }));
+      toast.success(`CV attached & stored: ${res.metadata.originalName}`);
+    } catch {
+      toast.error("Failed to store CV file.");
+    }
   };
 
   const handleApply = (e) => {

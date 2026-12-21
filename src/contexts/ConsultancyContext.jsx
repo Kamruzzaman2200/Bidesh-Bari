@@ -212,6 +212,23 @@ export const ConsultancyProvider = ({ children }) => {
     );
   };
 
+  const updateLeadAttachment = (leadId, attachment) => {
+    setLeads((prev) =>
+      prev.map((l) =>
+        l.id === leadId
+          ? {
+              ...l,
+              details: {
+                ...(l.details && typeof l.details === "object" ? l.details : {}),
+                attachment,
+              },
+            }
+          : l
+      )
+    );
+    appendAudit("Updated Candidate CV Attachment", leadId);
+  };
+
   // Status Tracker Lookup
   const findApplicationStatus = (referenceId, contactInput) => {
     const cleanRef = (referenceId || "").trim().toUpperCase();
@@ -455,6 +472,7 @@ export const ConsultancyProvider = ({ children }) => {
         updateLeadMilestone,
         addLeadNote,
         updateLeadFollowUp,
+        updateLeadAttachment,
         findApplicationStatus,
         createBooking,
         updateBooking,

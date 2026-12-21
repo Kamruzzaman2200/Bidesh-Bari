@@ -13,6 +13,7 @@ import toast from "react-hot-toast";
 import PageMeta from "../../components/PageMeta";
 import { useConsultancy } from "../../hooks/useConsultancy";
 import { validateUploadFile } from "../../utils/analytics";
+import { saveAttachmentFile } from "../../utils/cvStorage";
 
 const TARGET_NATIONS = [
   "United Kingdom",
@@ -69,14 +70,22 @@ const WorkerAssessment = () => {
     });
   };
 
-  const handleFile = (file) => {
+  const handleFile = async (file) => {
     const res = validateUploadFile(file);
     if (!res.valid) {
       toast.error(res.error);
       return;
     }
-    setForm((prev) => ({ ...prev, attachment: res.metadata }));
-    toast.success(`Resume uploaded: ${res.metadata.originalName}`);
+    try {
+      await saveAttachmentFile(res.metadata.storageKey, file);
+      setForm((prev) => ({
+        ...prev,
+        attachment: { ...res.metadata, storedInVault: true },
+      }));
+      toast.success(`Resume uploaded & stored: ${res.metadata.originalName}`);
+    } catch {
+      toast.error("Failed to save uploaded CV in browser storage.");
+    }
   };
 
   const validateCurrentStep = () => {

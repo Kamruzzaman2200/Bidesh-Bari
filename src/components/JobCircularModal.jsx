@@ -16,10 +16,13 @@ import {
   Users,
   X,
   ZoomIn,
+  FileText,
+  UploadCloud,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useConsultancy } from "../hooks/useConsultancy";
-import { AGENCY_CONTACT } from "../utils/analytics";
+import { AGENCY_CONTACT, validateUploadFile } from "../utils/analytics";
+import { saveAttachmentFile } from "../utils/cvStorage";
 
 function CircularModalContent({ circular, onClose }) {
   const { submitLead } = useConsultancy();
@@ -33,6 +36,7 @@ function CircularModalContent({ circular, onClose }) {
     passportStatus: "Valid Passport (1+ Year)",
     experienceYears: "2–5 Years Experience",
     notes: "",
+    attachment: null,
   });
 
   useEffect(() => {
@@ -51,6 +55,21 @@ function CircularModalContent({ circular, onClose }) {
       ? circular.officialNoticeImage
       : circular.circularImage;
 
+  const handleCvUpload = async (file) => {
+    const res = validateUploadFile(file);
+    if (!res.valid) {
+      toast.error(res.error);
+      return;
+    }
+    try {
+      await saveAttachmentFile(res.metadata.storageKey, file);
+      setForm((p) => ({ ...p, attachment: { ...res.metadata, storedInVault: true } }));
+      toast.success(`CV attached: ${res.metadata.originalName}`);
+    } catch {
+      toast.error("Failed to save uploaded CV.");
+    }
+  };
+
   const handleApply = (e) => {
     e.preventDefault();
     if (!form.fullName.trim() || !form.phone.trim()) {
@@ -64,7 +83,15 @@ function CircularModalContent({ circular, onClose }) {
       email: form.email.trim() || "applicant@bideshbari.local",
       targetCountry: circular.country,
       source: `Job Circular (${circular.id})`,
-      details: `Applied for ${circular.title} at ${circular.company} (${circular.salary}). Passport: ${form.passportStatus}. Experience: ${form.experienceYears}. ${form.notes}`.trim(),
+      details: {
+        role: circular.title,
+        employer: circular.company,
+        salaryPackage: circular.salary,
+        passportStatus: form.passportStatus,
+        experience: form.experienceYears,
+        ...(form.notes.trim() ? { notes: form.notes.trim() } : {}),
+        ...(form.attachment ? { attachment: form.attachment } : {}),
+      },
     });
     setSubmittedCode(created.id);
     toast.success(`Application registered for ${circular.title}! Tracking ID: ${created.id}`);
@@ -368,6 +395,29 @@ function CircularModalContent({ circular, onClose }) {
                       placeholder="Mention GCC experience, BMET/Technical card, or license details..."
                       className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]"
                     />
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs text-slate-600 min-w-0">
+                      <FileText size={15} className="text-[#1E40AF] shrink-0" />
+                      <span className="truncate font-medium">
+                        {form.attachment
+                          ? `${form.attachment.originalName} (${form.attachment.sizeKB} KB)`
+                          : "Attach CV / Passport Copy (Optional, PDF/DOCX/JPG)"}
+                      </span>
+                    </div>
+                    <label className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-[#1E40AF] text-[11px] font-bold text-[#071F59] inline-flex items-center gap-1 cursor-pointer shrink-0">
+                      <UploadCloud size={13} />
+                      {form.attachment ? "Change" : "Upload CV"}
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                        className="hidden"
+                        onChange={(e) => {
+                          if (e.target.files?.[0]) handleCvUpload(e.target.files[0]);
+                        }}
+                      />
+                    </label>
                   </div>
 
                   <button
