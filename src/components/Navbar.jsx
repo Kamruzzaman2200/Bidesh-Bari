@@ -20,6 +20,8 @@ import {
   ShieldCheck,
   BookOpen,
   ScrollText,
+  LayoutDashboard,
+  LogOut,
 } from "lucide-react";
 import logoImg from "../assets/logo 2.png";
 import useAuth from "../hooks/useAuth";
@@ -34,8 +36,11 @@ import { useConsultancy } from "../hooks/useConsultancy";
 import { AGENCY_CONTACT, buildWhatsAppUrl } from "../utils/analytics";
 
 const Navbar = () => {
-  const { user } = useAuth();
-  const { locale, setLocale, destinations, jobCirculars } = useConsultancy();
+  const { user, logOut } = useAuth();
+  const { locale, setLocale, destinations, jobCirculars, staffRoles } = useConsultancy();
+  const isStaff =
+    user?.email === "sohel.eightb@gmail.com" ||
+    staffRoles.some((s) => s.email.toLowerCase() === (user?.email || "").toLowerCase());
   const featuredStudy = destinations?.[0];
   const featuredCircular = jobCirculars?.find((c) => c.circularImage);
   const { pathname } = useLocation();
@@ -460,27 +465,31 @@ const Navbar = () => {
           </NavbarMenuBar>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {user ? (
-            <UserDropdown />
+            <div className="hidden sm:flex items-center">
+              <UserDropdown />
+            </div>
           ) : (
             <NavLink
               to="/login"
               onClick={closeMenus}
-              className="hidden sm:inline-flex items-center justify-center px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold uppercase tracking-wider text-[#071F59] hover:border-[#071F59] hover:bg-slate-50 transition-colors min-h-[42px] whitespace-nowrap"
+              className="hidden sm:inline-flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold uppercase tracking-wider text-[#071F59] hover:border-[#071F59] hover:bg-slate-50 transition-colors h-10 whitespace-nowrap"
             >
               Portal Login
             </NavLink>
           )}
 
+          <span className="hidden sm:block h-6 w-px bg-slate-200" aria-hidden="true" />
+
           <Link
             to="/book-consultation"
             onClick={closeMenus}
-            className="hidden min-[360px]:inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-[#C9922A] hover:bg-[#A37218] text-white text-[11px] sm:text-sm font-bold shadow-md shadow-[#C9922A]/20 transition-all h-9 sm:h-11 whitespace-nowrap shrink-0"
+            className="hidden min-[360px]:inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 rounded-xl bg-[#C9922A] hover:bg-[#A37218] text-white text-xs sm:text-sm font-bold shadow-md shadow-[#C9922A]/20 transition-all h-9 sm:h-10 whitespace-nowrap shrink-0"
           >
             <CalendarCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span className="hidden sm:inline">Book Free Consultation</span>
-            <span className="sm:hidden">Free Consult</span>
+            <span className="sm:hidden">Consult</span>
           </Link>
 
           <button
@@ -488,9 +497,15 @@ const Navbar = () => {
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Toggle Menu"
             aria-expanded={mobileOpen}
-            className="lg:hidden w-9 h-9 sm:w-11 sm:h-11 rounded-xl border border-slate-200 bg-slate-50/70 text-[#071F59] hover:bg-slate-100 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            className="relative lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 bg-slate-50/80 text-[#071F59] hover:bg-slate-100 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {user && !mobileOpen ? (
+              <span
+                className="sm:hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"
+                aria-hidden="true"
+              />
+            ) : null}
           </button>
         </div>
       </div>
@@ -505,6 +520,62 @@ const Navbar = () => {
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="lg:hidden bg-white border-t border-slate-200 max-h-[82vh] overflow-y-auto px-4 py-5 space-y-5 shadow-2xl"
           >
+            {/* Signed-in User Account Card (Mobile) */}
+            {user ? (
+              <div className="p-3.5 rounded-2xl bg-[#F4F7FC] border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      alt="User avatar"
+                      className="w-10 h-10 rounded-full object-cover border-2 border-[#071F59]/15 shrink-0"
+                      src={
+                        user.photoURL ||
+                        `https://ui-avatars.com/api/?name=${
+                          user.email ? user.email.charAt(0).toUpperCase() : "B"
+                        }&background=071F59&color=ffffff&size=128`
+                      }
+                      referrerPolicy="no-referrer"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-extrabold text-[#071F59] truncate">
+                        {user.displayName || "Bidesh Bari Client"}
+                      </p>
+                      <p className="text-xs text-slate-500 truncate">{user.email}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMenus();
+                      logOut().catch((error) => console.error("Error logging out:", error));
+                    }}
+                    className="p-2 rounded-xl bg-white border border-slate-200 text-red-500 hover:bg-red-50 transition-colors shrink-0 cursor-pointer"
+                    aria-label="Logout"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    to="/track-status"
+                    onClick={closeMenus}
+                    className="flex-1 py-2 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#071F59] inline-flex items-center justify-center gap-1.5"
+                  >
+                    <FileCheck2 className="w-3.5 h-3.5 text-[#0D7A6F]" /> Track Visa
+                  </Link>
+                  {isStaff ? (
+                    <Link
+                      to="/admin"
+                      onClick={closeMenus}
+                      className="flex-1 py-2 px-3 rounded-xl bg-[#071F59] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                    >
+                      <LayoutDashboard className="w-3.5 h-3.5 text-[#E5B45B]" /> Admin CRM
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+
             {/* Primary Mobile Consultation CTA */}
             <Link
               to="/book-consultation"
